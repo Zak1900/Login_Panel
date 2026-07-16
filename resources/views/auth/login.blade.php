@@ -291,6 +291,11 @@
                 </div>
                 <input type="password" id="password" name="password" class="input-control" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" required autocomplete="current-password">
             </div>
+            @error('password')
+            <div style="color: #f43f5e; font-size: 12px; margin-top: 5px;">
+                {{ $message }}
+            </div>
+            @enderror
 
             <button type="submit" class="btn-submit">Войти в аккаунт</button>
         </form>

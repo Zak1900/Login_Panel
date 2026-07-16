@@ -6,14 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Enums\UserRole;
-
+use App\Http\Requests\Request\AuthRequest;
 class AuthController extends Controller
 {
     public function index() {
         return view('auth.login');
     }
 
-    public function login(Request $request) {
+    public function login(AuthRequest $request) {
         $result = $request->validate([
             'login' => 'required|string',
             'password' => 'required|string'

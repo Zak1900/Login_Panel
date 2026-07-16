@@ -56,7 +56,7 @@ class AdminController extends Controller
             'email' => $data['email'],
             'password' => bcrypt($data['password'])
         ]);
-        return redirect('/admin/dashboard')->with('success', 'User has been added');
+        return redirect('/admin/dashboard')->with('success', 'Пользовотел Добавлен ');
     }
 
     public function destroyUser($id)
