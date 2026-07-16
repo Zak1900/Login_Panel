@@ -5,29 +5,35 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Enums\UserRole;
+use Illuminate\Validation\Rules\Enum;
+
 class AdminController extends Controller
 {
     public function index(Request $request)
     {
-        $currentRole = $request->get('role'); // Не ставим дефолт, чтобы сначала показывалась общая статистика
+        $currentRole = $request->get('role');
+        $roleEnum = UserRole::tryFrom($currentRole);
+
 
 
         $stats = [
             'total_users' => \App\Models\User::count(),
-            'managers_count' => \App\Models\User::where('role', 'manager')->count(),
-            'teachers_count' => \App\Models\User::where('role', 'teacher')->count(),
-            'students_count' => \App\Models\User::where('role', 'student')->count(),
+            'managers_count' => \App\Models\User::where('role', UserRole::Manager->value)->count(),
+            'teachers_count' => \App\Models\User::where('role', UserRole::Teacher->value)->count(),
+            'students_count' => \App\Models\User::where('role', UserRole::Student->value)->count(),
         ];
 
 
         $users = null;
         $roleTitle = '';
-        if ($currentRole && in_array($currentRole, ['manager', 'teacher', 'student'])) {
-            $users = \App\Models\User::where('role', $currentRole)->orderBy('id', 'desc')->get();
-            $roleTitle = match($currentRole) {
-                'manager' => 'Менеджеры',
-                'teacher' => 'Учителя',
-                'student' => 'Студенты',
+        if($roleEnum){
+            $users = User::where('role', $roleEnum->value)->orderBy('id','desc')->get();
+            $roleTitle = match($roleEnum) {
+                UserRole::Manager => 'Менеджеры',
+                UserRole::Teacher => 'Учителя',
+                UserRole::Student => 'Студенты',
+                default => ''
             };
         }
 
@@ -37,13 +43,15 @@ class AdminController extends Controller
     public function storeUser(Request $request){
         $data = request()->validate([
             'name' => 'required|string|max:255|unique:users,name',
-            'role' => 'required|in:manager,teacher,student',
+            'login' => 'required|string|max:255|unique:users,login',
+            'role' => ['required', new Enum(UserRole::class)],
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:4'
         ]);
 
         User::create([
             'name' => $data['name'],
+            'login' => $data['login'],
             'role' => $data['role'],
             'email' => $data['email'],
             'password' => bcrypt($data['password'])
@@ -51,4 +59,47 @@ class AdminController extends Controller
         return redirect('/admin/dashboard')->with('success', 'User has been added');
     }
 
+    public function destroyUser($id)
+    {
+
+        $user = User::findOrFail($id);
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Вы не можете удалить самого себя!');
+        }
+        $user->delete();
+        return back()->with('success', 'Пользователь успешно удален');
+    }
+
+    public function editUser($id){
+        $user = User::findOrFail($id);
+        return view('admin.edit', compact('user'));
+    }
+
+    public function updateUser(Request $request, $id){
+        $user = User::findOrFail($id);
+
+        $data = request()->validate([
+            'name' => 'required|string|max:255,'.$user->id,
+            'login' => 'required|string|max:255,'.$user->id,
+            'role' => ['required', new Enum(UserRole::class)],
+            'email' => 'required|string|email|max:255,'.$user->id,
+            'password' => 'required|string|min:4'
+
+        ]);
+
+        $user->name = $data['name'];
+        $user->login = $data['login'];
+        $user->role = $data['role'];
+        $user->email = $data['email'];
+
+        if(!empty($data['password'])){
+
+            $user->password = bcrypt($data['password']);
+        }
+
+        $user->save();
+
+        return redirect('/admin/dashboard')->with('success', 'Данные пользователя успешно обновлены');
+
+    }
 }

@@ -22,7 +22,7 @@ class ChekRole
             return redirect()->route('/');
         }
 
-        if(Auth::user()->role !== $role){
+        if(Auth::user()->role->value !== $role){
             abort(403, 'You dont have account');
         }
         return $next($request);

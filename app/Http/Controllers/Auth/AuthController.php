@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Enums\UserRole;
 
 class AuthController extends Controller
 {
@@ -14,7 +15,7 @@ class AuthController extends Controller
 
     public function login(Request $request) {
         $result = $request->validate([
-            'name' => 'required|string',
+            'login' => 'required|string',
             'password' => 'required|string'
         ]);
      if (Auth::attempt($result)) {
@@ -24,16 +25,15 @@ class AuthController extends Controller
             $user = Auth::user();
 
             return match($user->role) {
-                'admin'   => redirect()->route('admin.dashboard'),
-                'student' => redirect()->route('student.dashboard'),
-                'teacher' => redirect()->route('teacher.dashboard'),
-                'manager' => redirect()->route('manager.dashboard'),
-                default   => redirect('/'),
+                UserRole::Admin   => redirect()->route('admin.dashboard'),
+                UserRole::Student => redirect()->route('student.dashboard'),
+                UserRole::Teacher => redirect()->route('teacher.dashboard'),
+                UserRole::Manager => redirect()->route('manager.dashboard'),
+                default           => redirect('/'),
             };
         }
 
-        // Если пароль не подошел к существующему пользователю
-        return redirect('/')->withErrors(['name' => "Неверный логин или пароль."]);
+        return back()->withErrors(['login' => "Неверный логин или пароль."])->withInput();
     }
     public function logout(Request $request) {
         Auth::logout();

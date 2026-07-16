@@ -54,6 +54,16 @@
                             <td>#{{ $user->id }}</td>
                             <td><strong>{{ $user->name }}</strong></td>
                             <td>{{ $user->created_at->format('d.m.Y H:i') }}</td>
+                            <td>
+                                <div class="d-flex justify-content-end">
+                                    <a href="{{ route('admin.users.edit', $user->id) }}" style="margin-right: 10px" class="btn btn-success btn-sm">Изменить</a>
+                                    <form action="{{ route('admin.users.delete', $user->id) }}" method="POST" onsubmit="return confirm('Вы уверены, что хотите удалить пользователя {{ $user->name }}?');">
+                                        @csrf
+                                        <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                                    </form>
+                                </div>
+                            </td>
+
                         </tr>
                     @empty
                         <tr>
@@ -137,8 +147,13 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="name" class="form-label fw-semibold text-secondary small text-uppercase tracking-wider">Имя пользователя (Логин)</label>
+                            <label for="name" class="form-label fw-semibold text-secondary small text-uppercase tracking-wider">Имя пользователя </label>
                             <input type="text" class="form-control border-light-subtle py-2.5" id="name" name="name" placeholder="Введите имя..." required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="login" class="form-label fw-semibold text-secondary small text-uppercase tracking-wider">Login пользователя </label>
+                            <input type="text" class="form-control border-light-subtle py-2.5" id="login" name="login" placeholder="Введите Login..." required>
                         </div>
 
                         <div class="mb-3">

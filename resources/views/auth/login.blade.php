@@ -268,14 +268,20 @@
             <p>Введите ваши учетные данные для доступа к панели</p>
         </div>
 
-        <form action="{{ route ('login.post')}}" method="POST">
+        <form action="{{ route('login.post') }}" method="POST">
             @csrf
+
+            @error('login')
+            <div style="background-color: #ffeef0; color: #f43f5e; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; border: 1px solid #fca5a5;">
+                {{ $message }}
+            </div>
+            @enderror
 
             <div class="form-group">
                 <div class="label-wrapper">
-                    <label for="name">Логин<span>*</span></label>
+                    <label for="login">Логин<span>*</span></label>
                 </div>
-                <input type="text" id="name" name="name" class="input-control" placeholder="admin" value="{{ old('name') }}" required autocomplete="username">
+                <input type="text" id="login" name="login" class="input-control" placeholder="admin" value="{{ old('login') }}" required autocomplete="username">
             </div>
 
             <div class="form-group">

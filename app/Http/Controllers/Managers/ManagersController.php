@@ -5,34 +5,37 @@ namespace App\Http\Controllers\Managers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
-
+use App\Enums\UserRole;
+use Illuminate\Validation\Rules\Enum;
 class ManagersController extends Controller
 {
     public function index(Request $request)
     {
         $currentRole = $request->get('role');
 
-        // Безопасность: разрешаем менеджеру смотреть только студентов и учителей
-        if ($currentRole && !in_array($currentRole, ['student', 'teacher'])) {
-            abort(403, 'Доступ запрещен');
+        $roleEnum = UserRole::tryFrom($currentRole);
+
+        if($currentRole && (!$roleEnum || in_array($roleEnum, [UserRole::Admin, UserRole::Manager]))){
+            abort(403, 'Unauthorized action.');
         }
 
         // Собираем статистику для главного экрана
         $stats = [
-            'students_count' => \App\Models\User::where('role', 'student')->count(),
-            'teachers_count' => \App\Models\User::where('role', 'teacher')->count(),
+            'students_count' => User::where('role', UserRole::Student->value)->count(),
+            'teachers_count' => User::where('role', UserRole::Teacher->value)->count(),
         ];
 
-        // Инициализируем пустую коллекцию, чтобы Blade никогда не ругался на null
         $users = collect();
         $roleTitle = '';
 
-        if ($currentRole === 'student') {
-            $users = \App\Models\User::where('role', 'student')->orderBy('id', 'desc')->get();
-            $roleTitle = 'Студенты';
-        } elseif ($currentRole === 'teacher') {
-            $users = \App\Models\User::where('role', 'teacher')->orderBy('id', 'desc')->get();
-            $roleTitle = 'Преподаватели';
+        if ($roleEnum) {
+
+            $users = User::where('role', $roleEnum->value)->orderBy('id','desc')->get();
+            $roleTitle = match($roleEnum) {
+                UserRole::Student => 'Студенты',
+                UserRole::Teacher => 'Преподаватели',
+                default => '',
+            };
         }
 
         return view('manager.dashboard.index', compact('stats', 'users', 'currentRole', 'roleTitle'));
@@ -41,17 +44,63 @@ class ManagersController extends Controller
     public function storeUser(Request $request){
         $data = $request->validate([
             'name' => 'required',
+            'login' => 'required',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:3',
-            'role' => 'required',
+            'role' => ['required', new Enum(UserRole::class)],
         ]);
 
         User::create([
             'name' => $data['name'],
+            'login' => $data['email'],
             'email' => $data['email'],
             'password' => bcrypt($data['password']),
             'role' => $data['role'],
         ]);
         return redirect()->route('manager.dashboard')->with('success','Пользовотел добавлень');
     }
+
+
+    public function destroyUser($id){
+
+        $user = User::findOrFail($id);
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Вы не можете удалить самого себя!');
+        }
+        $user->delete();
+        return back()->with('success', 'Пользователь успешно удален');
+    }
+
+    public function updateUser(Request $request, $id){
+        $user = User::findOrFail($id);
+
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'login' => 'required|string|max:255|unique:users,login,' . $user->id,
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'password' => 'nullable|string|min:3', // Сделали nullable, чтобы пароль менять было не обязательно
+            'role' => ['required', new Enum(UserRole::class)],
+        ]);
+
+        $user->name = $data['name'];
+        $user->login = $data['login'];
+        $user->email = $data['email'];
+        $user->role = $data['role'];
+
+        if(!empty($data['password'])){
+            $user->password = bcrypt($data['password']);
+        }
+
+        $user->save();
+
+        return redirect('manager.dashboard')->with('success', 'Данные пользователя успешно обновлены');
+
+
+    }
+
+    public function editUser($id){
+        $user = User::findOrFail($id);
+        return view('manager.dashboard.edit', compact('user'));
+    }
+
 }

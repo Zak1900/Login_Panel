@@ -120,6 +120,12 @@
                         </div>
 
                         <div class="mb-3">
+                            <label for="login" class="form-label fw-semibold text-secondary small text-uppercase tracking-wider">Login пользователя </label>
+                            <input type="text" class="form-control border-light-subtle py-2.5" id="login" name="login" placeholder="Введите Login..." required>
+                        </div>
+
+
+                        <div class="mb-3">
                             <label for="email" class="form-label fw-semibold text-secondary small text-uppercase tracking-wider">Email студента</label>
                             <input type="email" class="form-control border-light-subtle py-2.5" id="email" name="email" placeholder="student@mail.com" required>
                         </div>
