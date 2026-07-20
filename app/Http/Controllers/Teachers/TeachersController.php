@@ -3,13 +3,23 @@
 namespace App\Http\Controllers\Teachers;
 
 use App\Http\Controllers\Controller;
-use Couchbase\Role;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Enums\UserRole;
+use App\Services\UserService;
 use Illuminate\Validation\Rules\Enum;
+use App\Http\Requests\Request\UserUpdateRequest;
+use App\Http\Requests\Request\UserStore;
+
 class TeachersController extends Controller
 {
+    protected UserService $userService;
+
+    public function __construct(UserService $userService)
+    {
+        $this->userService = $userService;
+    }
+
     public function index(Request $request)
     {
         $currentRole = $request->get('role');
@@ -33,22 +43,14 @@ class TeachersController extends Controller
         return view('teacher.dashboard.index', compact('stats', 'users', 'currentRole', 'roleTitle'));
     }
 
-    public function storeStudent(Request $request){
-        $data = $request->validate([
-            'name' => 'required',
-            'login' => 'required',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:3',
-            'role' => ['required', new Enum(UserRole::class)],
-        ]);
+    public function storeStudent(UserStore $request)
+    {
+        $data = $request->validated();
+        $data['role'] = UserRole::Student->value;
 
-            User::create([
-                'name' => $data['name'],
-                'login' => $data['login'],
-                'email' => $data['email'],
-                'password' => bcrypt($data['password']),
-                'role' => $data['role'],
-            ]);
-            return redirect()->route('teacher.dashboard')->with('success', 'Студент добавлен');
+
+        $this->userService->createUser($data);
+
+        return redirect()->route('teacher.dashboard')->with('success', 'Студент добавлен');
     }
 }

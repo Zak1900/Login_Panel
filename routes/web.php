@@ -14,7 +14,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:admin'])->prefix('admin')->as('admin.')->group(function () {
-        Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [AdminController::class, 'index'])->name( 'dashboard');
         Route::post('/users/store', [AdminController::class, 'storeUser'])->name('users.store');
         Route::post('/users/{id}/delete', [AdminController::class, 'destroyUser'])->name('users.delete');
 

@@ -6,10 +6,16 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Enums\UserRole;
+use App\Services\UserService;
 use Illuminate\Validation\Rules\Enum;
+use App\Http\Requests\Request\UserStore;
 
 class AdminController extends Controller
 {
+    protected UserService $userService;
+    public function __construct(UserService $userService){
+        $this->userService = $userService;
+    }
     public function index(Request $request)
     {
         $currentRole = $request->get('role');
@@ -40,34 +46,22 @@ class AdminController extends Controller
         return view('admin.dashboard', compact('stats', 'users', 'currentRole', 'roleTitle'));
     }
 
-    public function storeUser(Request $request){
-        $data = request()->validate([
-            'name' => 'required|string|max:255|unique:users,name',
-            'login' => 'required|string|max:255|unique:users,login',
-            'role' => ['required', new Enum(UserRole::class)],
-            'email' => 'required|string|email|max:255|unique:users,email',
-            'password' => 'required|string|min:4'
-        ]);
+    public function storeUser(UserStore $request){
 
-        User::create([
-            'name' => $data['name'],
-            'login' => $data['login'],
-            'role' => $data['role'],
-            'email' => $data['email'],
-            'password' => bcrypt($data['password'])
-        ]);
-        return redirect('/admin/dashboard')->with('success', 'Пользовотел Добавлен ');
+        $this->userService->createUser($request->validated());
+        return redirect('/admin/dashboard')->with('success', 'Пользователь добавлен');
     }
 
     public function destroyUser($id)
     {
 
         $user = User::findOrFail($id);
-        if ($user->id === auth()->id()) {
-            return back()->with('error', 'Вы не можете удалить самого себя!');
+        try{
+            $this->userService->deleteUser($user);
+            return back()->with('success', 'Пользователь успешно удален');
+        } catch(\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-        $user->delete();
-        return back()->with('success', 'Пользователь успешно удален');
     }
 
     public function editUser($id){
@@ -82,23 +76,12 @@ class AdminController extends Controller
             'name' => 'required|string|max:255,'.$user->id,
             'login' => 'required|string|max:255,'.$user->id,
             'role' => ['required', new Enum(UserRole::class)],
-            'email' => 'required|string|email|max:255,'.$user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'password' => 'required|string|min:4'
 
         ]);
 
-        $user->name = $data['name'];
-        $user->login = $data['login'];
-        $user->role = $data['role'];
-        $user->email = $data['email'];
-
-        if(!empty($data['password'])){
-
-            $user->password = bcrypt($data['password']);
-        }
-
-        $user->save();
-
+        $this->userService->updateUser($user, $data);
         return redirect('/admin/dashboard')->with('success', 'Данные пользователя успешно обновлены');
 
     }

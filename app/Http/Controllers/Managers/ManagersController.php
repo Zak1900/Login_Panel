@@ -6,9 +6,18 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Enums\UserRole;
+use App\Services\UserService;
 use Illuminate\Validation\Rules\Enum;
+use App\Http\Requests\Request\UserStore;
+use App\Http\Requests\Request\UserUpdateRequest;
 class ManagersController extends Controller
 {
+    protected UserService $userService;
+
+    public function __construct(UserService $userService)
+    {
+        $this->userService = $userService;
+    }
     public function index(Request $request)
     {
         $currentRole = $request->get('role');
@@ -41,62 +50,46 @@ class ManagersController extends Controller
         return view('manager.dashboard.index', compact('stats', 'users', 'currentRole', 'roleTitle'));
     }
 
-    public function storeUser(Request $request){
-        $data = $request->validate([
-            'name' => 'required',
-            'login' => 'required',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:3',
-            'role' => ['required', new Enum(UserRole::class)],
-        ]);
+    public function storeUser(UserStore $request){
 
-        User::create([
-            'name' => $data['name'],
-            'login' => $data['email'],
-            'email' => $data['email'],
-            'password' => bcrypt($data['password']),
-            'role' => $data['role'],
-        ]);
-        return redirect()->route('manager.dashboard')->with('success','Пользовотел добавлень');
+        $data = $request->validated();
+        $roleEnum = UserRole::tryFrom($data['role']);
+
+
+        if (in_array($roleEnum, [UserRole::Admin, UserRole::Manager])) {
+            abort(403, 'У вас нет прав на создание пользователей с этой ролью.');
+        }
+
+        $this->userService->createUser($data);
+
+        return redirect()->route('manager.dashboard')->with('success', 'Пользователь успешно добавлен');
     }
-
 
     public function destroyUser($id){
 
         $user = User::findOrFail($id);
-        if ($user->id === auth()->id()) {
-            return back()->with('error', 'Вы не можете удалить самого себя!');
+        try {
+            $this->userService->deleteUser($user);
+            return back()->with('success', 'Пользователь успешно удален');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-        $user->delete();
-        return back()->with('success', 'Пользователь успешно удален');
     }
 
-    public function updateUser(Request $request, $id){
+    public function updateUser(UserUpdateRequest $request, $id){
         $user = User::findOrFail($id);
+        $data = $request->validated();
+        $roleEnum = UserRole::tryFrom($data['role']);
 
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'login' => 'required|string|max:255|unique:users,login,' . $user->id,
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'password' => 'nullable|string|min:3', // Сделали nullable, чтобы пароль менять было не обязательно
-            'role' => ['required', new Enum(UserRole::class)],
-        ]);
-
-        $user->name = $data['name'];
-        $user->login = $data['login'];
-        $user->email = $data['email'];
-        $user->role = $data['role'];
-
-        if(!empty($data['password'])){
-            $user->password = bcrypt($data['password']);
+        if (in_array($roleEnum, [UserRole::Admin, UserRole::Manager])) {
+            abort(403, 'Вы не можете назначать эту роль.');
         }
 
-        $user->save();
+        $this->userService->updateUser($user, $data);
 
-        return redirect('manager.dashboard')->with('success', 'Данные пользователя успешно обновлены');
-
-
+        return redirect()->route('manager.dashboard')->with('success', 'Данные пользователя успешно обновлены');
     }
+
 
     public function editUser($id){
         $user = User::findOrFail($id);
