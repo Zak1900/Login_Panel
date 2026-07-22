@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\User;
 use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\User\StoreUser;
+use App\Http\Requests\Request\UpdateRequestUser;
+use App\Models\User;
 use App\Services\UserService;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Enum;
-use App\Http\Requests\Request\UserStore;
 
 class AdminController extends Controller
 {
@@ -25,9 +26,9 @@ class AdminController extends Controller
 
         $stats = [
             'total_users' => \App\Models\User::count(),
-            'managers_count' => \App\Models\User::where('role', UserRole::Manager->value)->count(),
-            'teachers_count' => \App\Models\User::where('role', UserRole::Teacher->value)->count(),
-            'students_count' => \App\Models\User::where('role', UserRole::Student->value)->count(),
+            'managers_count' => \App\Models\User::where('role', UserRole::MANAGER->value)->count(),
+            'teachers_count' => \App\Models\User::where('role', UserRole::TEACHER->value)->count(),
+            'students_count' => \App\Models\User::where('role', UserRole::STUDENT->value)->count(),
         ];
 
 
@@ -36,9 +37,9 @@ class AdminController extends Controller
         if($roleEnum){
             $users = User::where('role', $roleEnum->value)->orderBy('id','desc')->get();
             $roleTitle = match($roleEnum) {
-                UserRole::Manager => 'Менеджеры',
-                UserRole::Teacher => 'Учителя',
-                UserRole::Student => 'Студенты',
+                UserRole::MANAGER => 'Менеджеры',
+                UserRole::TEACHER => 'Учителя',
+                UserRole::STUDENT => 'Студенты',
                 default => ''
             };
         }
@@ -46,13 +47,13 @@ class AdminController extends Controller
         return view('admin.dashboard', compact('stats', 'users', 'currentRole', 'roleTitle'));
     }
 
-    public function storeUser(UserStore $request){
+    public function store(StoreUser $request){
 
         $this->userService->createUser($request->validated());
         return redirect('/admin/dashboard')->with('success', 'Пользователь добавлен');
     }
 
-    public function destroyUser($id)
+    public function destroy($id)
     {
 
         $user = User::findOrFail($id);
@@ -64,23 +65,14 @@ class AdminController extends Controller
         }
     }
 
-    public function editUser($id){
+    public function edit($id){
         $user = User::findOrFail($id);
         return view('admin.edit', compact('user'));
     }
 
-    public function updateUser(Request $request, $id){
+    public function update(UpdateRequestUser $request, $id){
         $user = User::findOrFail($id);
-
-        $data = request()->validate([
-            'name' => 'required|string|max:255,'.$user->id,
-            'login' => 'required|string|max:255,'.$user->id,
-            'role' => ['required', new Enum(UserRole::class)],
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
-            'password' => 'required|string|min:4'
-
-        ]);
-
+        $data = $request->validated();
         $this->userService->updateUser($user, $data);
         return redirect('/admin/dashboard')->with('success', 'Данные пользователя успешно обновлены');
 

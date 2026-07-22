@@ -57,8 +57,9 @@
                             <td>
                                 <div class="d-flex justify-content-end">
                                     <a href="{{ route('admin.users.edit', $user->id) }}" style="margin-right: 10px" class="btn btn-success btn-sm">Изменить</a>
-                                    <form action="{{ route('admin.users.delete', $user->id) }}" method="POST" onsubmit="return confirm('Вы уверены, что хотите удалить пользователя {{ $user->name }}?');">
+                                    <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Вы уверены, что хотите удалить пользователя {{ $user->name }}?');">
                                         @csrf
+                                        @method('DELETE')
                                         <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
                                     </form>
                                 </div>

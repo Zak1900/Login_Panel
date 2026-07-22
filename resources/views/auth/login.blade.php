@@ -282,6 +282,11 @@
                     <label for="login">Логин<span>*</span></label>
                 </div>
                 <input type="text" id="login" name="login" class="input-control" placeholder="admin" value="{{ old('login') }}" required autocomplete="username">
+                @error('login')
+                <div style="color: #f43f5e; font-size: 12px; margin-top: 5px;">
+                    {{ $message }}
+                </div>
+                @enderror
             </div>
 
             <div class="form-group">

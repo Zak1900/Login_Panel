@@ -1,16 +1,14 @@
 <?php
 
-namespace App\Http\Requests\Request;
+namespace App\Http\Requests\User;
 
 use App\Enums\UserRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use App\Models\User;
 use Illuminate\Validation\Rules\Enum;
 
 
-
-class UserStore extends FormRequest
+class StoreUser extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.

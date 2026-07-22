@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Enums\UserRole;
-use App\Http\Requests\Request\AuthRequest;
+use App\Http\Requests\Auth\AuthRequest;
 class AuthController extends Controller
 {
     public function index() {
@@ -25,10 +25,10 @@ class AuthController extends Controller
             $user = Auth::user();
 
             return match($user->role) {
-                UserRole::Admin   => redirect()->route('admin.dashboard'),
-                UserRole::Student => redirect()->route('student.dashboard'),
-                UserRole::Teacher => redirect()->route('teacher.dashboard'),
-                UserRole::Manager => redirect()->route('manager.dashboard'),
+                UserRole::ADMIN   => redirect()->route('admin.dashboard'),
+                UserRole::STUDENT => redirect()->route('student.dashboard'),
+                UserRole::TEACHER => redirect()->route('teacher.dashboard'),
+                UserRole::MANAGER => redirect()->route('manager.dashboard'),
                 default           => redirect('/'),
             };
         }

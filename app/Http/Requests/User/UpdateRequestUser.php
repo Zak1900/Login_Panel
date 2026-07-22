@@ -5,7 +5,7 @@ namespace App\Http\Requests\Request;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class UserUpdateRequest extends FormRequest
+class UpdateRequestUser extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.

@@ -3,8 +3,8 @@ namespace App\Enums;
 
 enum UserRole: string
 {
-    case Admin = 'admin';
-    case Manager = 'manager';
-    case Teacher = 'teacher';
-    case Student = 'student';
+    case ADMIN   = 'admin';
+    case MANAGER = 'manager';
+    case TEACHER = 'teacher';
+    case STUDENT = 'student';
 }
